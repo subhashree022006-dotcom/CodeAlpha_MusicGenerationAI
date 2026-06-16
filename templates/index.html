@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Music Generator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 AI Music Generator</h1>
+        <p class="subtitle">Generate unique music with Artificial Intelligence!</p>
+
+        <div class="card">
+            <h2>🎭 Select Mood</h2>
+            <div class="mood-buttons">
+                <button class="mood-btn active" data-mood="happy">😊 Happy</button>
+                <button class="mood-btn" data-mood="sad">😢 Sad</button>
+                <button class="mood-btn" data-mood="energetic">⚡ Energetic</button>
+                <button class="mood-btn" data-mood="calm">😌 Calm</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🎼 Number of Notes</h2>
+            <input type="range" id="noteCount" min="16" max="64" value="32">
+            <p>Notes: <span id="noteValue">32</span></p>
+        </div>
+
+        <button id="generateBtn" class="generate-btn">
+            🎵 Generate Music
+        </button>
+
+        <div id="status" class="status" style="display:none;"></div>
+
+        <div id="downloadSection" class="download-section" style="display:none;">
+            <h2>✅ Music Generated!</h2>
+            <p>Your AI music is ready!</p>
+            <a id="downloadBtn" href="#" class="download-btn">
+                ⬇️ Download MIDI File
+            </a>
+            <p class="hint">Open with: VLC, Windows Media Player, or GarageBand</p>
+        </div>
+    </div>
+
+    <script>
+        let selectedMood = 'happy';
+
+        // Mood buttons
+        document.querySelectorAll('.mood-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.mood-btn').forEach(b => 
+                    b.classList.remove('active'));
+                this.classList.add('active');
+                selectedMood = this.dataset.mood;
+            });
+        });
+
+        // Note count slider
+        document.getElementById('noteCount').addEventListener('input', function() {
+            document.getElementById('noteValue').textContent = this.value;
+        });
+
+        // Generate button
+        document.getElementById('generateBtn').addEventListener('click', async function() {
+            const numNotes = document.getElementById('noteCount').value;
+            const btn = this;
+            
+            btn.disabled = true;
+            btn.textContent = '⏳ Generating...';
+            
+            document.getElementById('status').style.display = 'block';
+            document.getElementById('status').textContent = 
+                'Creating your ' + selectedMood + ' music...';
+            document.getElementById('downloadSection').style.display = 'none';
+
+            try {
+                const response = await fetch('/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        mood: selectedMood,
+                        num_notes: numNotes
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    document.getElementById('status').style.display = 'none';
+                    document.getElementById('downloadSection').style.display = 'block';
+                    document.getElementById('downloadBtn').href = data.file;
+                } else {
+                    document.getElementById('status').textContent = 
+                        'Error: ' + data.error;
+                }
+            } catch (error) {
+                document.getElementById('status').textContent = 
+                    'Error: ' + error.message;
+            }
+
+            btn.disabled = false;
+            btn.textContent = '🎵 Generate Music';
+        });
+    </script>
+</body>
+</html>
